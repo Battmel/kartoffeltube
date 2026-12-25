@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kartoffeltube – Watch2Gether & Laugh Challenge</title>
+<meta name="description" content="Gemeinsam Videos schauen, chatten und nicht lachen. Ohne Anmeldung, direkt im Browser.">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="theme-color" content="#0f0f0f">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/style.css?v=4">
+</head>
+<body>
+
+<header class="topbar">
+  <a class="brand" href="./" aria-label="Kartoffeltube Startseite">
+    <img src="favicon.svg" alt="" width="36" height="36">
+    <span>Kartoffel<b>tube</b></span>
+  </a>
+
+  <form class="urlbar" id="urlForm" autocomplete="off">
+    <input id="urlInput" type="text" placeholder="YouTube- oder TikTok-Link einfügen" aria-label="Video-Link oder Suche">
+    <button type="submit" class="btn primary" id="playNow" aria-label="Abspielen" title="Jetzt für alle abspielen"><i data-icon="play"></i><span>Abspielen</span></button>
+    <button type="button" class="btn" id="addQueue" aria-label="Zur Liste" title="An die Warteschlange anhängen"><i data-icon="plus"></i><span>Zur Liste</span></button>
+    <div class="results" id="results" hidden></div>
+  </form>
+
+  <nav class="topnav">
+    <button class="btn" id="btnInvite" aria-label="Einladen" title="Einladungslink kopieren"><i data-icon="link"></i><span>Einladen</span></button>
+    <button class="btn primary" id="btnChallenge" aria-label="Challenge" title="Nicht-Lachen-Challenge"><i data-icon="heart"></i><span>Challenge</span></button>
+    <button class="btn icon" id="btnStreamer" title="Streamer-Modus" aria-label="Streamer-Modus"><i data-icon="monitor"></i></button>
+    <button class="btn icon" id="btnSettings" title="Einstellungen" aria-label="Einstellungen"><i data-icon="sliders"></i></button>
+  </nav>
+</header>
+
+<div class="netbar" id="netbar" hidden>
+  <span id="netText"></span>
+  <button class="btn small" id="btnTakeover" hidden>Raum als Host übernehmen</button>
+</div>
+
+<main class="layout">
+  <section class="stage" id="stage">
+    <div class="stage-bar">
+      <div class="ratio" id="ratio" role="group" aria-label="Videoformat">
+        <button data-ratio="16:9"><span class="shape wide"></span>16:9 (YouTube)</button>
+        <button data-ratio="9:16"><span class="shape tall"></span>9:16 (TikTok/Shorts)</button>
+      </div>
+      <h1 id="videoTitle"></h1>
+    </div>
+
+    <div class="gamebar" id="gamebar" hidden></div>
+
+    <div class="stage-body">
+      <div class="player-wrap">
+        <div class="player" id="player">
+          <div id="ytBox" class="embed" hidden></div>
+          <div id="ttBox" class="embed" hidden></div>
+          <div class="empty" id="emptyBox">
+            <img src="favicon.svg" alt="" width="88" height="88">
+            <p>Noch läuft nichts</p>
+            <small>Füge oben einen YouTube- oder TikTok-Link ein.</small>
+          </div>
+          <button class="unblock" id="unblock" hidden><i data-icon="play"></i>Klicken zum Mitschauen</button>
+          <div class="player-error" id="playerError" hidden></div>
+        </div>
+      </div>
+      <div class="cams" id="cams"></div>
+    </div>
+
+    <div class="controls" id="controls">
+      <button class="btn icon primary" id="cPlay" aria-label="Abspielen"></button>
+      <button class="btn icon jump" id="cBack" title="10 Sekunden zurück (Pfeil links)" aria-label="10 Sekunden zurück">−10</button>
+      <button class="btn icon jump" id="cFwd" title="10 Sekunden vor (Pfeil rechts)" aria-label="10 Sekunden vor">+10</button>
+      <button class="btn icon" id="cSkip" title="Nächstes Video" aria-label="Nächstes Video"><i data-icon="skip"></i></button>
+      <span class="time" id="cTime">0:00</span>
+      <input type="range" id="cSeek" min="0" max="1000" value="0" aria-label="Position im Video">
+      <span class="time" id="cDur">0:00</span>
+      <button class="btn icon" id="cMute" aria-label="Ton des Videos an oder aus"></button>
+      <input type="range" id="cVol" min="0" max="100" value="60" aria-label="Lautstärke des Videos">
+      <span class="sep"></span>
+      <button class="btn" id="cMic"></button>
+      <button class="btn" id="cCam"></button>
+      <button class="btn icon" id="cNative" title="YouTube-Steuerung im Video ein/aus" aria-label="YouTube-Steuerung im Video"><i data-icon="sliders"></i></button>
+      <button class="btn icon" id="cFull" title="Vollbild" aria-label="Vollbild"><i data-icon="full"></i></button>
+    </div>
+  </section>
+
+  <aside class="sidebar" id="sidebar">
+    <section class="panel queue">
+      <h2>Warteschlange <span id="queueCount"></span></h2>
+      <ol id="queue"></ol>
+    </section>
+    <section class="panel chat">
+      <h2>Chat <span id="people"></span></h2>
+      <div class="messages" id="messages" aria-live="polite"></div>
+      <form id="chatForm" autocomplete="off">
+        <input id="chatInput" maxlength="300" placeholder="Nachricht schreiben" aria-label="Nachricht">
+        <button class="btn icon primary" aria-label="Senden"><i data-icon="send"></i></button>
+      </form>
+    </section>
+  </aside>
+</main>
+
+<div class="streamer-exit" id="streamerTools">
+  <button class="btn small" id="sChat">Chat ein/aus</button>
+  <button class="btn small primary" id="sExit">Streamer-Modus beenden (Esc)</button>
+</div>
+
+<!-- Beitreten -->
+<div class="lobby" id="lobby">
+  <form class="card" id="lobbyForm" autocomplete="off">
+    <div class="brand big"><img src="favicon.svg" alt="" width="64" height="64"><span>Kartoffel<b>tube</b></span></div>
+    <p id="lobbyText">Schau mit Freunden Videos und lach bloß nicht.</p>
+    <label>Dein Name
+      <input id="lobbyName" maxlength="20" required placeholder="z. B. Knolle">
+    </label>
+    <div class="row">
+      <label class="check"><input type="checkbox" id="lobbyCam" checked> Kamera</label>
+      <label class="check"><input type="checkbox" id="lobbyMic" checked> Mikrofon</label>
+    </div>
+    <button class="btn primary large" id="lobbyGo">Raum erstellen</button>
+    <div class="or" id="lobbyOr">oder einem Raum beitreten</div>
+    <div class="row" id="lobbyJoin">
+      <input id="lobbyCode" maxlength="80" placeholder="Raum-Code oder Link" aria-label="Raum-Code oder Link">
+      <button type="button" class="btn" id="lobbyJoinBtn">Beitreten</button>
+    </div>
+  </form>
+</div>
+
+<!-- Challenge -->
+<dialog id="dlgChallenge">
+  <header><h2>Nicht-Lachen-Challenge</h2><button class="btn icon" data-close aria-label="Schließen"><i data-icon="x"></i></button></header>
+  <div class="cols">
+    <div>
+      <fieldset id="cfgBox">
+        <h3>Spielmodus</h3>
+        <div class="modes" id="modes">
+          <label><input type="radio" name="mode" value="ffa"><b>Frei für alle</b><small>Jeder gegen jeden</small></label>
+          <label><input type="radio" name="mode" value="team"><b>Teams</b><small>Orange gegen Schwarz</small></label>
+          <label><input type="radio" name="mode" value="solo"><b>Solo</b><small>Einer muss durchhalten</small></label>
+        </div>
+        <div id="assign"></div>
+        <label class="slider"><span>Herzen <output id="oHearts"></output></span><input type="range" id="cfgHearts" min="3" max="10"></label>
+        <label class="slider"><span>Empfindlichkeit der Lacherkennung <output id="oSens"></output></span><input type="range" id="cfgSens" min="0" max="100"></label>
+        <p class="hint">Links reagiert sie nur auf lautes Lachen, rechts schon auf ein leichtes Schmunzeln.</p>
+      </fieldset>
+      <h3>Deine Lacherkennung</h3>
+      <div class="meter" id="meter"><span></span><em></em></div>
+      <p class="hint" id="faceStatus"></p>
+      <div class="row">
+        <button class="btn small" id="faceTest">Testen</button>
+        <button class="btn small" id="faceCal">Neutrales Gesicht einmessen</button>
+      </div>
+    </div>
+    <div>
+      <h3>Strafen auf dem Glücksrad</h3>
+      <ul class="punish" id="punish"></ul>
+      <form class="row" id="punishForm" autocomplete="off">
+        <input id="punishInput" maxlength="80" placeholder="Eigene Strafe hinzufügen" aria-label="Eigene Strafe">
+        <button class="btn" aria-label="Strafe hinzufügen"><i data-icon="plus"></i></button>
+      </form>
+    </div>
+  </div>
+  <footer>
+    <button class="btn" id="wheelTest">Glücksrad öffnen</button>
+    <button class="btn primary large" id="gameToggle">Challenge starten</button>
+  </footer>
+</dialog>
+
+<!-- Einstellungen -->
+<dialog id="dlgSettings" class="narrow">
+  <header><h2>Einstellungen</h2><button class="btn icon" data-close aria-label="Schließen"><i data-icon="x"></i></button></header>
+  <label>Dein Name<input id="setName" maxlength="20"></label>
+  <label class="slider"><span>Lautstärke der Soundeffekte</span><input type="range" id="setSfx" min="0" max="100"></label>
+  <label class="slider"><span>Lautstärke deiner Freunde</span><input type="range" id="setVoice" min="0" max="100"></label>
+  <label class="check" id="lockRow"><input type="checkbox" id="setLock"> Nur der Host steuert Videos und Challenge</label>
+  <h3>OBS</h3>
+  <p class="hint">Diesen Link als Browser-Quelle (1920 × 1080) in OBS einfügen. Die Quelle taucht nicht als Mitspieler auf.</p>
+  <button class="btn" id="copyObs"><i data-icon="link"></i>OBS-Link kopieren</button>
+  <h3>YouTube-Suche (optional)</h3>
+  <p class="hint">Mit einem kostenlosen YouTube-API-Schlüssel suchst du direkt in der oberen Leiste. Ohne Schlüssel öffnet sich die Suche auf YouTube. Er bleibt nur in deinem Browser gespeichert.</p>
+  <input id="setKey" type="password" placeholder="API-Schlüssel" aria-label="YouTube-API-Schlüssel" autocomplete="off">
+</dialog>
+
+<!-- Glücksrad -->
+<div class="wheel-overlay" id="wheel" hidden>
+  <div class="wheel-box" role="dialog" aria-labelledby="wheelTitle">
+    <h2 id="wheelTitle"></h2>
+    <div class="wheel-holder">
+      <div class="pointer" id="pointer"></div>
+      <canvas id="wheelCanvas" width="1200" height="1200"></canvas>
+      <img src="favicon.svg" alt="" class="hub">
+    </div>
+    <p class="wheel-result" id="wheelResult" aria-live="polite"></p>
+    <div class="row center">
+      <button class="btn primary large" id="wheelSpin">Drehen</button>
+      <button class="btn large" id="wheelClose">Weiter</button>
+    </div>
+  </div>
+</div>
+
+<div class="countdown" id="countdown" hidden></div>
+<div class="toasts" id="toasts" role="status"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
+<script src="js/config.js?v=4"></script>
+<script src="js/util.js?v=4"></script>
+<script src="js/host.js?v=4"></script>
+<script src="js/net.js?v=4"></script>
+<script src="js/player.js?v=4"></script>
+<script src="js/media.js?v=4"></script>
+<script src="js/wheel.js?v=4"></script>
+<script src="js/app.js?v=4"></script>
+</body>
+</html>
